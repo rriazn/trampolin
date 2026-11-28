@@ -185,6 +185,9 @@
       "abbreviationInUse": "Abkürzung \"{{abbreviation}}\" wird bereits von einer anderen Gruppe in diesem Wettkampf genutzt."
     }
   },
+  "groupForm": {
+    "editTitle": "Gruppe bearbeiten"
+  },
   "rounds": {
     "pageTitle": "Runden – {{name}}",
     "heading": "Runden",
@@ -266,6 +269,7 @@
     },
     "groups": {
       "created": "Gruppe \"{{name}}\" erstellt.",
+      "updated": "Gruppe aktualisiert.",
       "deleted": "Gruppe gelöscht."
     },
     "rounds": {

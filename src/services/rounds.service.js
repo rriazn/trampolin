@@ -72,27 +72,27 @@ exports.getRefereeRoundInfo = (round, userId) => {
     const inputs = assignments.map(a => {
         const contribution = breakdownByRoleId.get(a.judge_role_id) || null;
         if (a.granularity === 'element') {
-        const existing = getElementScoreForAttemptAndAssignment(attempt.attempt_id, a.assignment_id);
-        const valueByElement = new Map(existing.map(e => [e.element_number, e.value]));
-        const elements = [];
-        for (let n = 1; n <= attempt.element_count; n++) {
-            elements.push({ number: n, value: valueByElement.has(n) ? valueByElement.get(n) : null, kind: 'trick' });
-        }
-        // 11th line: landing (full 10-skill routines) or bonus for difficulty
-        if (a.hasLanding && attempt.element_count === 10) {
-            elements.push({ number: 11, value: valueByElement.has(11) ? valueByElement.get(11) : null, kind: 'landing' });
-        } else if (!a.isDeduction && attempt.element_count > 0) {
-            elements.push({ number: 11, value: valueByElement.has(11) ? valueByElement.get(11) : null, kind: 'bonus' });
-            elements.push({ number: 12, value: valueByElement.has(12) ? valueByElement.get(12) : null, kind: 'missingSkill' });
-        }
-        // the judge's own score, not the role's contribution to the attempt, which is shared with the other judges and scaled by the slot multiplier
-        const personal = contribution?.perJudge?.find(pj => pj.assignmentId === a.assignment_id);
-        const ownValue = personal && personal.value !== null ? { value: personal.value, isComplete: personal.isComplete } : null;
-        return { ...a, elements, ownValue };
+            const existing = getElementScoreForAttemptAndAssignment(attempt.attempt_id, a.assignment_id);
+            const valueByElement = new Map(existing.map(e => [e.element_number, e.value]));
+            const elements = [];
+            for (let n = 1; n <= attempt.element_count; n++) {
+                elements.push({ number: n, value: valueByElement.has(n) ? valueByElement.get(n) : null, kind: 'trick' });
+            }
+            // 11th line: landing (full 10-skill routines) or bonus for difficulty
+            if (a.hasLanding && attempt.element_count === 10) {
+                elements.push({ number: 11, value: valueByElement.has(11) ? valueByElement.get(11) : null, kind: 'landing' });
+            } else if (!a.isDeduction && attempt.element_count > 0) {
+                elements.push({ number: 11, value: valueByElement.has(11) ? valueByElement.get(11) : null, kind: 'bonus' });
+                elements.push({ number: 12, value: valueByElement.has(12) ? valueByElement.get(12) : null, kind: 'missingSkill' });
+            }
+            // the judge's own score, not the role's contribution to the attempt, which is shared with the other judges and scaled by the slot multiplier
+            const personal = contribution?.perJudge?.find(pj => pj.assignmentId === a.assignment_id);
+            const ownValue = personal && personal.value !== null ? { value: personal.value, isComplete: personal.isComplete } : null;
+            return { ...a, elements, ownValue };
         }
         // No skills were performed at all
         if (attempt.element_count === 0 && a.key !== 'head_judge') {
-        return { ...a, notApplicable: true };
+            return { ...a, notApplicable: true };
         }
         const existing = getScoreForAttemptAndAssignment(attempt.attempt_id, a.assignment_id);
         return { ...a, step: scoreStep(a.key), score_max: maxScoreFor(a.key, a.score_max, attempt.element_count), score: existing ? existing.score : null, contribution: existing ? contribution : null };

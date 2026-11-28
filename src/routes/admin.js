@@ -129,6 +129,10 @@ router.post('/competitions/:id/groups', adminController.addGroup);
 
 router.post('/competitions/:id/groups/:gid/delete', adminController.deleteGroup);
 
+router.get('/competitions/:id/groups/:gid/edit', adminController.getEditGroupForm);
+
+router.post('/competitions/:id/groups/:gid', adminController.updateGroup);
+
 // Rounds
 
 router.get('/competitions/:cid/groups/:gid/rounds', adminController.getRounds);
