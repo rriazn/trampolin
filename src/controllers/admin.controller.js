@@ -419,18 +419,20 @@ exports.updateGroup = async (req, res) => {
     if (!group || group.competition_id !== competition.id)
         return renderNotFound(res, req.t('errors:notFound.group'));
 
-    const groups = getGroupsRoundCount(req.params.id);
-    if (!req.body.name || !req.body.name.trim()) {
-        return res.status(400).render('admin/group-form', { competition, group, groups, error: req.t('admin:groups.errors.nameRequired') });
-    }
-    if (!req.body.abbreviation || !req.body.abbreviation.trim()) {
-        return res.status(400).render('admin/group-form', { competition, group, groups, error: req.t('admin:groups.errors.abbreviationRequired') });
-    }
+    // re-render the form with what was typed, the id stays the one of the stored group
+    const action = `/admin/competitions/${req.params.id}/groups/${req.params.gid}`;
+    const submitted = { ...group, name: req.body.name || '', abbreviation: req.body.abbreviation || '' };
+    const renderError = (status, error) => res.status(status).render('admin/group-form', { competition, group: submitted, action, error });
+
+    if (!submitted.name.trim())
+        return renderError(400, req.t('admin:groups.errors.nameRequired'));
+    if (!submitted.abbreviation.trim())
+        return renderError(400, req.t('admin:groups.errors.abbreviationRequired'));
 
     try {
-        updateGroupDB(req.params.id, req.params.gid, req.body.name, req.body.abbreviation);
+        updateGroupDB(req.params.id, req.params.gid, submitted.name, submitted.abbreviation);
     } catch {
-        return res.status(422).render('admin/group-form', { competition, group, groups, error: req.t('admin:groups.errors.abbreviationInUse', { abbreviation: req.body.abbreviation.trim() }) });
+        return renderError(422, req.t('admin:groups.errors.abbreviationInUse', { abbreviation: submitted.abbreviation.trim() }));
     }
     
     req.session.flash = { success: req.t('admin:flash.groups.updated') };

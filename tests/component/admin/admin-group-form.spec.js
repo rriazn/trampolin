@@ -85,6 +85,20 @@ test.describe('when logged in as admin', () => {
     await expect(page.locator('.alert.alert-danger')).toContainText('already used by another group');
   });
 
+  test('a validation error keeps the typed values and the form still saves', async ({ page }) => {
+    await addGroup(page, 'Keep Typed', 'KT');
+    await page.locator('input[name=name]').fill('Typed Name');
+    await page.locator('input[name=abbreviation]').fill('GA');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.locator('.alert.alert-danger')).toBeVisible();
+    await expect(page.locator('input[name=name]')).toHaveValue('Typed Name');
+    await expect(page.locator('input[name=abbreviation]')).toHaveValue('GA');
+    await page.locator('input[name=abbreviation]').fill('KT2');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await page.waitForURL(`/admin/competitions/${seed.competitionId}/groups`);
+    await expect(page.getByRole('row').filter({ hasText: 'Typed Name' })).toContainText('KT2');
+  });
+
   test('an empty name shows a validation error', async ({ page }) => {
     await addGroup(page, 'Empty Name', 'EN');
     await page.locator('.card form').evaluate(f => f.setAttribute('novalidate', ''));
