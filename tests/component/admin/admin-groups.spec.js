@@ -72,6 +72,17 @@ test.describe('when logged in as admin', () => {
     await expect(row.locator('button.btn-outline-danger')).toBeVisible();
   });
 
+  test('shows an edit link for each group', async ({ page }) => {
+    const row = page.getByRole('row').filter({ hasText: 'Group A' });
+    await expect(row.getByRole('link', { name: 'Edit' })).toBeVisible();
+  });
+
+  test('edit link navigates to the edit form of that group', async ({ page }) => {
+    const row = page.getByRole('row').filter({ hasText: 'Group A' });
+    await row.getByRole('link', { name: 'Edit' }).click();
+    await page.waitForURL(`/admin/competitions/${seed.competitionId}/groups/${seed.groupId}/edit`);
+  });
+
   test('shows the correct table columns', async ({ page }) => {
     await expect(page.getByRole('columnheader', { name: 'Group Name' })).toBeVisible();
     await expect(page.getByRole('columnheader', { name: 'Rounds' })).toBeVisible();

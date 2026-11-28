@@ -48,6 +48,9 @@
           <a href="/admin/competitions/<%= competition.id %>/groups/<%= g.id %>/rounds" class="btn btn-sm btn-brand me-1">
             <%= t('admin:groups.roundsButton') %>
           </a>
+          <a href="/admin/competitions/<%= competition.id %>/groups/<%= g.id %>/edit" class="btn btn-sm btn-outline-secondary me-1" aria-label="<%= t('common:actions.edit') %>" title="<%= t('common:actions.edit') %>">
+            <i class="bi bi-pencil"></i>
+          </a>
           <form method="POST" action="/admin/competitions/<%= competition.id %>/groups/<%= g.id %>/delete" class="d-inline"
                 data-confirm="<%= t('admin:groups.confirmDelete') %>">
             <button class="btn btn-sm btn-outline-danger" aria-label="<%= t('common:actions.delete') %>" title="<%= t('common:actions.delete') %>"><i class="bi bi-trash"></i></button>

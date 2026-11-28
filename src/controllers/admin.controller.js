@@ -1,6 +1,6 @@
 const { getAdminStats, fileNameSlug } = require("../services/helpers/admin.helpers");
 const { getCompetitionById, getTopCompetitions, getCompetitions, createCompetitionDB, updateCompetitionDB, updateCompetitionStatusDB, deleteCompetitionDB } = require("../services/db/competitions.crud");
-const { getGroupsByCompetition, getGroupsRoundCount, addGroupDB, deleteGroupDB, getGroupById } = require("../services/db/groups.crud");
+const { getGroupsByCompetition, getGroupsRoundCount, addGroupDB, deleteGroupDB, getGroupById, updateGroupDB } = require("../services/db/groups.crud");
 const { getPanels, getAssignedCount, addAssignment, getAssignmentById, checkAlreadyAssigned } = require("../services/db/panels.crud");
 const { validateCompetitionInput, canChangeCompetitionType } = require("../services/competitions.service");
 const { getJudgesForCompetition, resolveAssignmentGroup, removeJudgeFromRole } = require("../services/panels.service");
@@ -397,6 +397,45 @@ exports.deleteGroup = async (req, res) => {
     res.redirect(`/admin/competitions/${req.params.id}/groups`);
 };
 
+exports.getEditGroupForm = async (req, res) => {
+    const competition = getCompetitionById(req.params.id);
+    if (!competition) 
+        return renderNotFound(res, req.t('errors:notFound.generic'));
+    const group = getGroupById(req.params.gid);
+    if (!group || group.competition_id !== competition.id)
+        return renderNotFound(res, req.t('errors:notFound.group'));
+
+    res.render('admin/group-form', {
+        competition, group,
+        action: `/admin/competitions/${req.params.id}/groups/${req.params.gid}`,
+    });
+};
+
+exports.updateGroup = async (req, res) => {
+    const competition = getCompetitionById(req.params.id);
+    if (!competition) 
+        return renderNotFound(res, req.t('errors:notFound.generic'));
+    const group = getGroupById(req.params.gid);
+    if (!group || group.competition_id !== competition.id)
+        return renderNotFound(res, req.t('errors:notFound.group'));
+
+    const groups = getGroupsRoundCount(req.params.id);
+    if (!req.body.name || !req.body.name.trim()) {
+        return res.status(400).render('admin/group-form', { competition, group, groups, error: req.t('admin:groups.errors.nameRequired') });
+    }
+    if (!req.body.abbreviation || !req.body.abbreviation.trim()) {
+        return res.status(400).render('admin/group-form', { competition, group, groups, error: req.t('admin:groups.errors.abbreviationRequired') });
+    }
+
+    try {
+        updateGroupDB(req.params.id, req.params.gid, req.body.name, req.body.abbreviation);
+    } catch {
+        return res.status(422).render('admin/group-form', { competition, group, groups, error: req.t('admin:groups.errors.abbreviationInUse', { abbreviation: req.body.abbreviation.trim() }) });
+    }
+    
+    req.session.flash = { success: req.t('admin:flash.groups.updated') };
+    res.redirect(`/admin/competitions/${req.params.id}/groups`);
+};
 
 // Rounds
 exports.getRounds = async (req, res) => {
@@ -449,7 +488,6 @@ exports.deleteRound = async (req, res) => {
     req.session.flash = { success: req.t('admin:flash.rounds.deleted') };
     res.redirect(`/admin/competitions/${req.params.cid}/groups/${req.params.gid}/rounds`);
 };
-
 
 // Entries
 exports.getEntries = async (req, res) => {

@@ -42,3 +42,7 @@ exports.deleteGroupDB = (groupId, competitionId) => {
 exports.deleteAllGroupsDB = () => {
     db.prepare('DELETE FROM groups').run();
 };
+
+exports.updateGroupDB = (competitionId, groupId, name, abbreviation) => {
+    return db.prepare('UPDATE groups SET name=?, abbreviation=? WHERE id=? AND competition_id=?').run(name.trim(), abbreviation.trim(), groupId, competitionId);
+};

@@ -185,6 +185,9 @@
       "abbreviationInUse": "Abbreviation \"{{abbreviation}}\" is already used by another group in this competition."
     }
   },
+  "groupForm": {
+    "editTitle": "Edit Group"
+  },
   "rounds": {
     "pageTitle": "Rounds – {{name}}",
     "heading": "Rounds",
@@ -266,6 +269,7 @@
     },
     "groups": {
       "created": "Group \"{{name}}\" created.",
+      "updated": "Group updated.",
       "deleted": "Group deleted."
     },
     "rounds": {
