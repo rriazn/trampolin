@@ -58,6 +58,21 @@
 </div>
 
 <% } else { %>
+<%- include('../partials/run-progress') %>
+<div class="run-layout" data-run-layout>
+<script>try { if (localStorage.getItem('runSidebarHidden') === '1') document.currentScript.parentNode.classList.add('run-sidebar-hidden'); } catch (e) { /* no storage, stays open */ }</script>
+<div class="run-main">
+<div class="d-flex justify-content-start mb-3">
+  <button type="button" class="btn btn-outline-secondary btn-touch d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#run-sidebar" aria-controls="run-sidebar">
+    <i class="bi bi-list-ul" aria-hidden="true"></i> <%= t('headJudge:sidebar.open') %>
+  </button>
+  <button type="button" class="btn btn-outline-secondary btn-touch d-none d-lg-inline-flex align-items-center" data-run-sidebar-toggle
+          data-label-hide="<%= t('headJudge:sidebar.hide') %>" data-label-show="<%= t('headJudge:sidebar.show') %>"
+          aria-label="<%= t('headJudge:sidebar.hide') %>" title="<%= t('headJudge:sidebar.hide') %>"
+          aria-controls="run-sidebar" aria-expanded="true">
+    <i class="bi bi-caret-left-fill" aria-hidden="true" data-run-sidebar-icon></i>
+  </button>
+</div>
 <div data-live="attempt" data-live-announce="<%= t('headJudge:round.updated') %>" data-live-key="<%= round.status %>-<%= attempt.attempt_id %>">
 <div class="card p-4 mb-4">
   <div class="d-flex flex-wrap align-items-center gap-3">
@@ -160,6 +175,42 @@
     <button class="btn btn-outline-danger btn-touch px-4"><%= t('headJudge:round.completeRound') %></button>
   </form>
 </div>
+</div>
+
+<aside id="run-sidebar" class="run-sidebar offcanvas-lg offcanvas-start" tabindex="-1" aria-labelledby="run-sidebar-title">
+  <div class="offcanvas-header">
+    <button type="button" class="btn-close ms-auto" data-bs-dismiss="offcanvas" data-bs-target="#run-sidebar" aria-label="<%= t('headJudge:sidebar.close') %>"></button>
+  </div>
+  <div class="offcanvas-body d-block p-lg-0 pt-0">
+    <h2 class="h5" id="run-sidebar-title"><%= t('headJudge:sidebar.heading', { label: attemptLabel, interpolation: { escapeValue: false } }) %></h2>
+    <div data-live="run-order">
+      <% if (runProgress) { %>
+      <ol class="run-order list-unstyled mb-0">
+        <% runProgress.currentPass.forEach(row => { %>
+        <li class="run-order-row<%= row.isCurrent ? ' run-order-current' : '' %>"<%- row.isCurrent ? ' aria-current="true"' : '' %>>
+          <% if (row.isCurrent) { %>
+          <i class="bi bi-play-fill text-turquoise-deep" aria-hidden="true"></i><span class="visually-hidden"><%= t('headJudge:sidebar.status.current') %></span>
+          <% } else if (row.status === 'scored') { %>
+          <i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i><span class="visually-hidden"><%= t('headJudge:sidebar.status.scored') %></span>
+          <% } else if (row.status === 'skipped') { %>
+          <i class="bi bi-skip-forward text-muted" aria-hidden="true"></i><span class="visually-hidden"><%= t('headJudge:sidebar.status.skipped') %></span>
+          <% } else { %>
+          <i class="bi bi-circle text-muted" aria-hidden="true"></i><span class="visually-hidden"><%= t('headJudge:sidebar.status.pending') %></span>
+          <% } %>
+          <span class="badge bg-secondary">#<%= row.start_order %></span>
+          <span class="text-break">
+            <%= competitorName(row.sportsman_name, row.partner_name) %>
+            <% if (startingGroup) { %><span class="d-block text-muted small"><%= row.group_name %></span><% } %>
+          </span>
+        </li>
+        <% }) %>
+      </ol>
+      <% } %>
+    </div>
+  </div>
+</aside>
+</div>
+<script src="<%= assetUrl('/run-sidebar.js') %>"></script>
 <% } %>
 
 </div>

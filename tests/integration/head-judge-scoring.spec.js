@@ -1,6 +1,8 @@
 const { test, expect } = require('../helpers/english-session');
 const { acceptConfirm } = require('../helpers/confirm-modal');
 
+const currentAttempt = (page) => page.locator('[data-live="attempt"]');
+
 async function loginAsAdmin(page) {
   await page.goto('/login');
   await page.locator('input[name=email]').fill('admin@example.com');
@@ -126,24 +128,24 @@ test('head judge skips an attempt and the round advances without the panel being
 
   await loginAsHeadJudge(page);
   await page.goto(roundUrl);
-  await expect(page.getByText('Leon Weber')).toBeVisible();
-  await expect(page.getByText('1 · Compulsory routine')).toBeVisible();
+  await expect(currentAttempt(page).getByText('Leon Weber')).toBeVisible();
+  await expect(currentAttempt(page).getByText('1 · Compulsory routine')).toBeVisible();
 
   await page.getByRole('button', { name: /Skip Athlete/ }).click();
   await acceptConfirm(page);
   // round-robin order is attempt_number then start_order, so this advances to Emma's attempt 1, not Leon's attempt 2
-  await expect(page.getByText('Emma Fischer')).toBeVisible();
-  await expect(page.getByText('1 · Compulsory routine')).toBeVisible();
+  await expect(currentAttempt(page).getByText('Emma Fischer')).toBeVisible();
+  await expect(currentAttempt(page).getByText('1 · Compulsory routine')).toBeVisible();
 
   await page.getByRole('button', { name: /Skip Athlete/ }).click();
   await acceptConfirm(page);
-  await expect(page.getByText('Leon Weber')).toBeVisible();
-  await expect(page.getByText('2 · Voluntary routine')).toBeVisible();
+  await expect(currentAttempt(page).getByText('Leon Weber')).toBeVisible();
+  await expect(currentAttempt(page).getByText('2 · Voluntary routine')).toBeVisible();
 
   await page.getByRole('button', { name: /Skip Athlete/ }).click();
   await acceptConfirm(page);
-  await expect(page.getByText('Emma Fischer')).toBeVisible();
-  await expect(page.getByText('2 · Voluntary routine')).toBeVisible();
+  await expect(currentAttempt(page).getByText('Emma Fischer')).toBeVisible();
+  await expect(currentAttempt(page).getByText('2 · Voluntary routine')).toBeVisible();
 
   await page.getByRole('button', { name: /Skip Athlete/ }).click();
   await acceptConfirm(page);
@@ -301,7 +303,7 @@ test('head judge sets trick count to 0 and the round advances on an otherwise-un
   await loginAsHeadJudge(page);
   await page.goto(hjUrl);
   await page.getByRole('button', { name: /Next/ }).click();
-  await expect(page.getByText('Emma Fischer')).toBeVisible();
+  await expect(currentAttempt(page).getByText('Emma Fischer')).toBeVisible();
 
   // head judge stays logged in since the leaderboard requires a logged-in user
   await page.goto(`/leaderboard/competitions/${seed.competitionId}/groups/${seed.groupId}/rounds/${seed.roundId}`);

@@ -59,5 +59,18 @@
     "markedCompleted": "Runde als beendet markiert.",
     "trickCountInvalid": "Elementanzahl muss zwischen 0 und 10 liegen.",
     "trickCountSet": "Elementanzahl auf {{count}} gesetzt."
+  },
+  "sidebar": {
+    "heading": "Durchgang {{label}}",
+    "show": "Sportler anzeigen",
+    "hide": "Sportler ausblenden",
+    "open": "Sportler anzeigen",
+    "close": "Schließen",
+    "status": {
+      "scored": "Gewertet",
+      "skipped": "Übersprungen",
+      "pending": "Ausstehend",
+      "current": "Aktueller Sportler"
+    }
   }
 }

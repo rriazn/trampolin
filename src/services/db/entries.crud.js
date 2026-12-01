@@ -103,6 +103,21 @@ exports.getOrderedAttemptIdsForRounds = (roundIds) => {
   `).all(...roundIds).map(r => r.id);
 };
 
+// every routine of the run in run order, with what the progress bar and the sidebar show
+exports.getRunOrderRowsForRounds = (roundIds) => {
+  return db.prepare(`
+    SELECT a.id AS attempt_id, a.attempt_number, a.status, e.start_order,
+           sp.name AS sportsman_name, sp.partner_name, g.name AS group_name
+    FROM attempts a
+    JOIN entries e ON e.id = a.entry_id
+    JOIN sportsmen sp ON sp.id = e.sportsman_id
+    JOIN rounds r ON r.id = e.round_id
+    JOIN groups g ON g.id = r.group_id
+    WHERE e.round_id IN (${roundIds.map(() => '?').join(',')})
+    ${COMBINED_ORDER}
+  `).all(...roundIds);
+};
+
 exports.getAttemptContext = (attemptId) => {
   return db.prepare(`
     SELECT a.id AS attemptId, a.element_count AS elementCount,

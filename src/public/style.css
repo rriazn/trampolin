@@ -701,3 +701,39 @@ summary:focus-visible,
   outline: 2px solid var(--turquoise);
   outline-offset: 2px;
 }
+
+/* Head judge run order sidebar, a drawer below lg and a grid column from lg up */
+@media (min-width: 992px) {
+  .run-sidebar-hidden .run-sidebar { display: none; }
+  .run-layout {
+    display: grid;
+    grid-template-columns: 20rem minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+  }
+  .run-layout.run-sidebar-hidden { grid-template-columns: minmax(0, 1fr); }
+  .run-sidebar {
+    order: -1;
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+  }
+}
+.run-order { border: 1px solid var(--hairline); background: var(--surface); }
+.run-order-row {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  padding: .625rem .75rem;
+  border-left: 3px solid transparent;
+  border-bottom: 1px solid var(--rule);
+}
+.run-order-row:last-child { border-bottom: 0; }
+.run-order-current {
+  background: var(--turquoise-tint);
+  border-left-color: var(--turquoise);
+  font-weight: 600;
+}
+.run-progress .progress { height: .5rem; border-radius: 0; background: var(--rule); }
+.run-progress .progress-bar { background: var(--turquoise); }
