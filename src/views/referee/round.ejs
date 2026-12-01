@@ -24,6 +24,7 @@
   <p class="mb-0 small"><%= t('referee:round.noAssignmentBody') %></p>
 </div>
 <% } else if (state === 'waiting') { %>
+<%- include('../partials/run-progress') %>
 <div class="card p-5 text-center" data-testid="waiting">
   <h2 class="h5"><%= t('referee:round.waitingTitle') %></h2>
   <p class="mb-3 text-muted"><%= t('referee:round.waitingBody') %></p>
@@ -33,6 +34,7 @@
   </form>
 </div>
 <% } else { %>
+<%- include('../partials/run-progress') %>
 <div class="card p-4 mb-4">
   <div class="d-flex flex-wrap align-items-center gap-3">
     <span class="badge bg-secondary fs-6">#<%= attempt.start_order %></span>

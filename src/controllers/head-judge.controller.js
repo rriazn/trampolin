@@ -1,6 +1,6 @@
 const { getRoundOverview, getRoundSelectionOverview, loadRound } = require("../services/rounds.service");
 const { rosterReadiness } = require("../services/panels.service");
-const { getPreviousAttemptIndex, recomputeAttemptCompletion, getAttemptLabel } = require("../services/attempts.service");
+const { getPreviousAttemptIndex, getRunProgressForRound, recomputeAttemptCompletion, getAttemptLabel } = require("../services/attempts.service");
 const { parseAndValidateScore } = require("../services/scoring.service");
 const { getNextPendingAttemptIdForRounds, updateAttemptSkippedDB, clearAttemptSkippedDB } = require("../services/db/entries.crud");
 const { updateRoundsStartedDB, updateRoundsCurrentAttemptDB, updateRoundsCompletedDB } = require("../services/db/rounds.crud");
@@ -42,7 +42,8 @@ exports.getRound = (req, res) => {
 
     const roundOverview = getRoundOverview(round, req.session.user.id, readiness);
     const attemptLabel = getAttemptLabel(round, roundOverview.attempt.attempt_number, req.t);
-    res.render('head-judge/round', { ...roundOverview, attemptLabel, startingGroup });
+    const runProgress = getRunProgressForRound(round);
+    res.render('head-judge/round', { ...roundOverview, attemptLabel, startingGroup, runProgress });
 };
 
 exports.startRound = (req, res) => {

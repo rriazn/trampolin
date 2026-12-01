@@ -3,11 +3,12 @@ const {
   getScoresForAttempt, getScoresForAssignment, getElementScoresForAttempt, getAttemptElementCount,
 } = require("./db/scores.crud");
 const {
-  getEntryIdsForRound, addAttemptsDB, getOrderedAttemptIdsForRounds, updateAttemptStatusDB, getRoundAttemptCount,
+  getEntryIdsForRound, addAttemptsDB, getOrderedAttemptIdsForRounds, getRunOrderRowsForRounds, updateAttemptStatusDB, getRoundAttemptCount,
 } = require("./db/entries.crud");
 const { getAttemptNamesForRound, getAttemptNameDB, saveAttemptNamesDB } = require("./db/attempt-names.crud");
 const { loadPanelSlots } = require("./panels.service");
 const { computeAttemptScore } = require("./scoring.service");
+const { getRunRounds } = require("./starting-groups.service");
 
 
 
@@ -96,6 +97,31 @@ exports.getPreviousAttemptIndex = (roundIds, currentAttemptId) => {
     const previousIndex = currentIndex - 1;
     return { order, previousIndex };
 };
+
+// where the current routine sits in the whole run, null when there is no current routine in it
+exports.getRunProgress = (roundIds, currentAttemptId) => {
+    if (!currentAttemptId) return null;
+    const rows = getRunOrderRowsForRounds(roundIds);
+    const index = rows.findIndex(r => r.attempt_id === currentAttemptId);
+    if (index < 0) return null;
+
+    const attemptNumber = rows[index].attempt_number;
+    const total = rows.length;
+    return {
+        position: index + 1,
+        total,
+        // width counts finished routines, the current one is still being judged
+        percent: Math.round((index / total) * 100),
+        attemptNumber,
+        attemptCount: Math.max(...rows.map(r => r.attempt_number)),
+        currentPass: rows
+            .filter(r => r.attempt_number === attemptNumber)
+            .map(r => ({ ...r, isCurrent: r.attempt_id === currentAttemptId })),
+    };
+};
+
+// progress of the run the round belongs to, a starting group counts as one run
+exports.getRunProgressForRound = (round) => exports.getRunProgress(getRunRounds(round).map(r => r.id), round.current_attempt_id);
 
 exports.MAX_ATTEMPT_NAME_LENGTH = 40;
 

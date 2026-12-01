@@ -59,5 +59,18 @@
     "markedCompleted": "Round marked as completed.",
     "trickCountInvalid": "Trick count must be between 0 and 10.",
     "trickCountSet": "Trick count set to {{count}}."
+  },
+  "sidebar": {
+    "heading": "Attempt {{label}}",
+    "show": "Show athletes",
+    "hide": "Hide athletes",
+    "open": "Show athletes",
+    "close": "Close",
+    "status": {
+      "scored": "Scored",
+      "skipped": "Skipped",
+      "pending": "Pending",
+      "current": "Current athlete"
+    }
   }
 }

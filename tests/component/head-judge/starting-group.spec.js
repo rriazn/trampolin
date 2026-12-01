@@ -39,7 +39,7 @@ test.describe('head judge with a starting group', () => {
     await page.getByRole('button', { name: 'Start round' }).click();
 
     await page.waitForURL(new RegExp(`/rounds/${seed.roundAId}$`));
-    await expect(page.getByText('Leon Weber')).toBeVisible();
+    await expect(page.getByText('Leon Weber').first()).toBeVisible();
     await expect(page.locator('.page-hero')).toContainText('Group A');
   });
 
@@ -55,7 +55,7 @@ test.describe('head judge with a starting group', () => {
     await acceptConfirm(page);
 
     await page.waitForURL(new RegExp(`/rounds/${seed.roundBId}$`));
-    await expect(page.getByText('Anna Klein')).toBeVisible();
+    await expect(page.getByText('Anna Klein').first()).toBeVisible();
     await expect(page.locator('.page-hero')).toContainText('Group B');
   });
 
@@ -66,6 +66,23 @@ test.describe('head judge with a starting group', () => {
     await page.goto(roundUrl(seed, 'B'));
 
     await page.waitForURL(new RegExp(`/rounds/${seed.roundAId}$`));
+  });
+});
+
+test.describe('run progress with a starting group', () => {
+  test('the bar covers both groups and the sidebar lists them in starting group order', async ({ page, request }) => {
+    const seed = await (await request.post('/test/seed/starting-group?start=1')).json();
+    await login(page, 'hjhead@test.com', 'hj123', '/head-judge');
+    await page.goto(roundUrl(seed, 'A'));
+
+    await expect(page.getByTestId('run-progress')).toContainText('Routine 1 of 4');
+    const rows = page.locator('#run-sidebar').getByRole('listitem');
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0)).toContainText('Leon Weber');
+    await expect(rows.nth(0)).toContainText('Group A');
+    await expect(rows.nth(2)).toContainText('Anna Klein');
+    await expect(rows.nth(2)).toContainText('Group B');
+    await expect(page.locator('#run-sidebar [aria-current=true]')).toContainText('Leon Weber');
   });
 });
 

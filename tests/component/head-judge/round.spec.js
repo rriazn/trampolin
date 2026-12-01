@@ -56,16 +56,16 @@ test.describe('starting the round', () => {
 
   test('reveals the current athlete and judging checklist', async ({ page }) => {
     await expect(page.locator('.alert-success')).toContainText('Round started.');
-    await expect(page.getByText('Leon Weber')).toBeVisible();
-    await expect(page.getByText('1 · Voluntary routine')).toBeVisible();
+    await expect(page.getByText('Leon Weber').first()).toBeVisible();
+    await expect(page.getByText('1 · Voluntary routine', { exact: true })).toBeVisible();
     await expect(page.getByText('Judging checklist')).toBeVisible();
   });
 
   test('shows a custom attempt name instead of the default', async ({ page }) => {
     await page.request.post('/test/attempt-name', { form: { roundId: page.seed.roundId, number: 1, name: 'Warm-up & Co' } });
     await page.reload();
-    await expect(page.getByText('1 · Warm-up & Co')).toBeVisible();
-    await expect(page.getByText('1 · Voluntary routine')).toHaveCount(0);
+    await expect(page.getByText('1 · Warm-up & Co', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 · Voluntary routine', { exact: true })).toHaveCount(0);
   });
 
   test('the checklist lists every assigned judge by name', async ({ page }) => {
@@ -102,7 +102,7 @@ test.describe('scoring and advancing', () => {
   test('"Next" is blocked with a flash error while judges have not submitted', async ({ page }) => {
     await page.getByRole('button', { name: /Next/ }).click();
     await expect(page.locator('.alert-danger')).toContainText('Not every judge has submitted');
-    await expect(page.getByText('Leon Weber')).toBeVisible();
+    await expect(page.getByText('Leon Weber').first()).toBeVisible();
   });
 
   test('the penalty input is reachable by its heading and shows its range', async ({ page }) => {
@@ -127,7 +127,7 @@ test.describe('scoring and advancing', () => {
     await page.getByRole('button', { name: /Skip Athlete/ }).click();
     await acceptConfirm(page);
     await expect(page.locator('.alert-success')).toContainText('skipped');
-    await expect(page.getByText('Noah Becker')).toBeVisible();
+    await expect(page.getByText('Noah Becker').first()).toBeVisible();
   });
 
   test('"Back" is blocked with a flash error while on the first attempt', async ({ page }) => {
@@ -196,5 +196,80 @@ test.describe('in progress layout', () => {
     await cancelConfirm(page);
     await expect(page.getByRole('button', { name: /Complete Round/ })).toBeVisible();
     await expect(page.getByText('Round completed')).toHaveCount(0);
+  });
+});
+
+test.describe('run progress and athlete sidebar', () => {
+  test.beforeEach(async ({ page, request }) => {
+    const seed = await (await request.post('/test/seed/head-judge')).json();
+    await loginAsHeadJudge(page);
+    await page.goto(`/head-judge/competitions/${seed.competitionId}/groups/${seed.groupId}/rounds/${seed.roundId}`);
+    await page.getByRole('button', { name: /Start Round/ }).click();
+  });
+
+  test('the progress bar shows the routine and attempt and follows the run', async ({ page }) => {
+    const bar = page.getByTestId('run-progress');
+    await expect(bar).toContainText('Routine 1 of 2');
+    await expect(bar).toContainText('Attempt 1 of 1');
+    await expect(bar.getByRole('progressbar', { name: 'Run progress' })).toHaveAttribute('aria-valuenow', '1');
+    await expect(bar.getByRole('progressbar')).toHaveAttribute('aria-valuemax', '2');
+
+    // skipping advances without needing judge scores
+    await page.getByRole('button', { name: /Skip Athlete/ }).click();
+    await acceptConfirm(page);
+    await expect(bar).toContainText('Routine 2 of 2');
+    await expect(bar.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '2');
+  });
+
+  test('the sidebar lists the athletes of the current attempt and marks the current one', async ({ page }) => {
+    const sidebar = page.locator('#run-sidebar');
+    await expect(sidebar.getByRole('heading', { name: /Attempt 1/ })).toBeVisible();
+    await expect(sidebar.getByRole('listitem')).toHaveCount(2);
+    await expect(sidebar.locator('[aria-current=true]')).toContainText('Leon Weber');
+    await expect(sidebar.getByRole('listitem').nth(1)).toContainText('Noah Becker');
+    await expect(sidebar.getByRole('listitem').nth(1)).not.toHaveAttribute('aria-current', 'true');
+  });
+
+  test('a skipped athlete is marked as skipped in the sidebar', async ({ page }) => {
+    await page.getByRole('button', { name: /Skip Athlete/ }).click();
+    await acceptConfirm(page);
+    const sidebar = page.locator('#run-sidebar');
+    await expect(sidebar.getByRole('listitem').first()).toContainText('Skipped');
+    await expect(sidebar.locator('[aria-current=true]')).toContainText('Noah Becker');
+  });
+
+  test('the sidebar sits left of the content', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const side = await page.locator('#run-sidebar').boundingBox();
+    const main = await page.locator('.run-main').boundingBox();
+    expect(side.x + side.width).toBeLessThanOrEqual(main.x);
+  });
+
+  test('hiding the sidebar is remembered after a reload', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const toggle = page.getByRole('button', { name: 'Hide athletes' });
+    await expect(page.locator('#run-sidebar')).toBeVisible();
+    await expect(page.locator('[data-run-sidebar-icon]')).toHaveClass(/bi-caret-left-fill/);
+    await expect(toggle).toHaveText('');
+    await toggle.click();
+    await expect(page.locator('[data-run-sidebar-icon]')).toHaveClass(/bi-caret-right-fill/);
+    await expect(page.locator('#run-sidebar')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Show athletes' }).and(page.locator('[data-run-sidebar-toggle]'))).toHaveAttribute('aria-expanded', 'false');
+
+    await page.reload();
+    await expect(page.locator('#run-sidebar')).toBeHidden();
+
+    await page.locator('[data-run-sidebar-toggle]').click();
+    await expect(page.locator('#run-sidebar')).toBeVisible();
+  });
+
+  test('on a phone the sidebar is a drawer opened by a button', async ({ page }) => {
+    await page.setViewportSize({ width: 400, height: 800 });
+    await expect(page.locator('#run-sidebar')).toBeHidden();
+    await page.getByRole('button', { name: 'Show athletes' }).click();
+    await expect(page.locator('#run-sidebar')).toBeVisible();
+    await expect(page.locator('#run-sidebar').getByRole('listitem')).toHaveCount(2);
+    await page.locator('#run-sidebar').getByRole('button', { name: 'Close' }).click();
+    await expect(page.locator('#run-sidebar')).toBeHidden();
   });
 });

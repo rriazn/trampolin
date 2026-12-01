@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import {
   db, require, makeCompetition, makeGroup, makeRound, makeSportsman, makeEntry, makeAttempt,
-  getJudgeRoleIds, makeUser, assignJudge, addScore, addElementScore, makeT,
+  getJudgeRoleIds, makeStartingGroup, makeUser, assignJudge, addScore, addElementScore, makeT,
 } from './testHelpers.js';
 const {
   loadAttemptScoreMaps, loadJudgeSubmissionStatus, recomputeAttemptCompletion,
-  createAttempts, getPreviousAttemptIndex, defaultAttemptNameKey, getAttemptNames, getAttemptLabel,
+  createAttempts, getPreviousAttemptIndex, getRunProgress, defaultAttemptNameKey, getAttemptNames, getAttemptLabel,
   saveAttemptNames, MAX_ATTEMPT_NAME_LENGTH,
 } = require('../../../src/services/attempts.service.js');
 const { loadPanelSlots } = require('../../../src/services/panels.service.js');
@@ -363,5 +363,76 @@ describe('saveAttemptNames', () => {
 
     expect(saveAttemptNames(round, { name_1: '😀'.repeat(MAX_ATTEMPT_NAME_LENGTH) })).toEqual({ saved: 1 });
     expect(saveAttemptNames(round, { name_1: '😀'.repeat(MAX_ATTEMPT_NAME_LENGTH + 1) })).toEqual({ error: 'tooLong' });
+  });
+});
+
+describe('getRunProgress', () => {
+  // one round with the given athletes and attempt count, returns the attempt ids by [athlete][attempt]
+  function setupRun(groupId, compId, roundOpts, names, attemptCount) {
+    const round = makeRound(groupId, roundOpts);
+    const attempts = names.map((name, i) => {
+      const entry = makeEntry(round.id, makeSportsman(compId, groupId, name).id, i + 1);
+      return Array.from({ length: attemptCount }, (_, n) => makeAttempt(entry.id, n + 1).id);
+    });
+    return { round, attempts };
+  }
+
+  it('reports position, total, percent and attempt for a single round', () => {
+    const comp = makeCompetition();
+    const group = makeGroup(comp.id);
+    const { round, attempts } = setupRun(group.id, comp.id, {}, ['Ann', 'Bob', 'Cid'], 2);
+
+    const progress = getRunProgress([round.id], attempts[1][0]);
+    expect(progress).toMatchObject({ position: 2, total: 6, percent: 17, attemptNumber: 1, attemptCount: 2 });
+    expect(progress.currentPass.map(r => r.sportsman_name)).toEqual(['Ann', 'Bob', 'Cid']);
+    expect(progress.currentPass.map(r => r.isCurrent)).toEqual([false, true, false]);
+  });
+
+  it('counts every routine of the first attempt before the second one', () => {
+    const comp = makeCompetition();
+    const group = makeGroup(comp.id);
+    const { round, attempts } = setupRun(group.id, comp.id, {}, ['Ann', 'Bob', 'Cid'], 2);
+
+    const progress = getRunProgress([round.id], attempts[0][1]);
+    expect(progress).toMatchObject({ position: 4, total: 6, percent: 50, attemptNumber: 2, attemptCount: 2 });
+    expect(progress.currentPass.map(r => r.attempt_id)).toEqual([attempts[0][1], attempts[1][1], attempts[2][1]]);
+  });
+
+  it('interleaves the groups of a starting group and only lists the current attempt number', () => {
+    const comp = makeCompetition();
+    const groupA = makeGroup(comp.id, 'Group A');
+    const groupB = makeGroup(comp.id, 'Group B');
+    // group B is created first but sits first in the starting group
+    const b = setupRun(groupB.id, comp.id, {}, ['B1', 'B2'], 2);
+    const a = setupRun(groupA.id, comp.id, {}, ['A1'], 2);
+    makeStartingGroup(comp.id, [groupB.id, groupA.id]);
+
+    const progress = getRunProgress([a.round.id, b.round.id], a.attempts[0][0]);
+    expect(progress).toMatchObject({ position: 3, total: 6, attemptNumber: 1, attemptCount: 2 });
+    expect(progress.currentPass.map(r => [r.group_name, r.sportsman_name])).toEqual([
+      ['Group B', 'B1'], ['Group B', 'B2'], ['Group A', 'A1'],
+    ]);
+    expect(progress.currentPass.find(r => r.isCurrent).sportsman_name).toBe('A1');
+  });
+
+  it('returns null without a current attempt or when it is not part of the run', () => {
+    const comp = makeCompetition();
+    const group = makeGroup(comp.id);
+    const one = setupRun(group.id, comp.id, {}, ['Ann'], 1);
+    const other = setupRun(makeGroup(comp.id).id, comp.id, {}, ['Zed'], 1);
+
+    expect(getRunProgress([one.round.id], null)).toBeNull();
+    expect(getRunProgress([one.round.id], other.attempts[0][0])).toBeNull();
+  });
+
+  it('passes the attempt status through', () => {
+    const comp = makeCompetition();
+    const group = makeGroup(comp.id);
+    const { round, attempts } = setupRun(group.id, comp.id, {}, ['Ann', 'Bob', 'Cid'], 1);
+    db.prepare("UPDATE attempts SET status='scored' WHERE id=?").run(attempts[0][0]);
+    db.prepare("UPDATE attempts SET status='skipped' WHERE id=?").run(attempts[1][0]);
+
+    const progress = getRunProgress([round.id], attempts[2][0]);
+    expect(progress.currentPass.map(r => r.status)).toEqual(['scored', 'skipped', 'pending']);
   });
 });

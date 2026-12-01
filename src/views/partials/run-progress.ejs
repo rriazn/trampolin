@@ -1,0 +1,13 @@
+<% if (locals.runProgress) { %>
+<div class="run-progress mb-4" data-testid="run-progress">
+  <div class="d-flex flex-wrap justify-content-between gap-2 small fw-semibold mb-1">
+    <span><%= t('common:runProgress.label', { position: runProgress.position, total: runProgress.total }) %></span>
+    <span class="text-muted"><%= t('common:runProgress.attempt', { number: runProgress.attemptNumber, count: runProgress.attemptCount }) %></span>
+  </div>
+  <div class="progress" role="progressbar" aria-label="<%= t('common:runProgress.aria') %>"
+       aria-valuetext="<%= t('common:runProgress.label', { position: runProgress.position, total: runProgress.total }) %>"
+       aria-valuenow="<%= runProgress.position %>" aria-valuemin="0" aria-valuemax="<%= runProgress.total %>">
+    <div class="progress-bar" style="width: <%= runProgress.percent %>%"></div>
+  </div>
+</div>
+<% } %>

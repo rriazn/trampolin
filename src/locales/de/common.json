@@ -91,5 +91,10 @@
   },
   "startingGroup": {
     "label": "Startgruppe"
+  },
+  "runProgress": {
+    "label": "Übung {{position}} von {{total}}",
+    "attempt": "Durchgang {{number}} von {{count}}",
+    "aria": "Fortschritt des Durchgangs"
   }
 }

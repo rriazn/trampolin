@@ -6,7 +6,7 @@ const { getAttemptContext } = require("../services/db/entries.crud");
 const { addAttemptScoreDB, addAllElementScoresDB } = require("../services/db/scores.crud");
 const { getRefereeRoundInfo } = require("../services/rounds.service");
 const { renderNotFound } = require("../services/errors.service");
-const { recomputeAttemptCompletion, getAttemptLabel } = require("../services/attempts.service");
+const { recomputeAttemptCompletion, getAttemptLabel, getRunProgressForRound } = require("../services/attempts.service");
 const { getCurrentRound, getStartingGroupInfo, collapseByStartingGroup } = require("../services/starting-groups.service");
 const { isWithinRange, rangeErrorMessage, scoreDecimals, maxScoreFor, isJudgeDone } = require("../services/helpers/referee.helpers");
 const { parseAndValidateElementScores, parseAndValidate11thScore, parseMissingSkillDeduction } = require("../services/scoring.service");
@@ -43,16 +43,18 @@ exports.getRound = (req, res) => {
         return res.render('referee/round', { round, startingGroup, attempt: null, inputs: [], state: 'no_assignment' });
     }
 
+    const runProgress = getRunProgressForRound(round);
+
     // the judge pressed Next for this athlete, a different current attempt means the head judge moved on
     if (req.session.refereeNextAttemptId === round.current_attempt_id) {
-        return res.render('referee/round', { round, startingGroup, attempt: null, inputs: [], state: 'waiting', attemptId: round.current_attempt_id });
+        return res.render('referee/round', { round, startingGroup, attempt: null, inputs: [], state: 'waiting', attemptId: round.current_attempt_id, runProgress });
     }
     delete req.session.refereeNextAttemptId;
 
     const { attempt, inputs } = getRefereeRoundInfo(round, userId);
 
     const attemptLabel = getAttemptLabel(round, attempt.attempt_number, req.t);
-    res.render('referee/round', { round, startingGroup, attempt, attemptLabel, inputs, state: 'active', canNext: isJudgeDone(inputs) });
+    res.render('referee/round', { round, startingGroup, attempt, attemptLabel, inputs, state: 'active', canNext: isJudgeDone(inputs), runProgress });
 };
 
 const roundUrlFor = (ctx) => `/referee/competitions/${ctx.competitionId}/groups/${ctx.groupId}/rounds/${ctx.roundId}`;

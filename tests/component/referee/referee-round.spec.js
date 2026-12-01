@@ -93,6 +93,14 @@ test.describe('when logged in as referee', () => {
     await expect(page.getByText('Wait for the head judge to unlock the next athlete, then refresh.')).toBeVisible();
   });
 
+  test('shows the run progress in the active and the waiting state', async ({ page }) => {
+    await expect(page.getByTestId('run-progress')).toContainText('Routine 1 of 5');
+    await expect(page.getByTestId('run-progress')).toContainText('Attempt 1 of 2');
+    await page.getByTestId('next-athlete').click();
+    await expect(page.getByTestId('waiting')).toBeVisible();
+    await expect(page.getByTestId('run-progress')).toContainText('Routine 1 of 5');
+  });
+
   test('"Back" on the waiting screen returns to the scoring form', async ({ page }) => {
     await page.getByTestId('next-athlete').click();
     await page.getByTestId('waiting').getByRole('button', { name: 'Back' }).click();
@@ -130,6 +138,7 @@ test.describe('turn states', () => {
 
     await page.goto(`/referee/competitions/${basicSeed.competitionId}/groups/${basicSeed.groupId}/rounds/${basicSeed.roundId}`);
     await expect(page.getByText('Round not started yet')).toBeVisible();
+    await expect(page.getByTestId('run-progress')).toHaveCount(0);
   });
 });
 
